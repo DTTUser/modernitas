@@ -1,5 +1,5 @@
 ---
-title: The Course
+title: The New Course
 slug: the-course
 nav: The Course
 order: 3
