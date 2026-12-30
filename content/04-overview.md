@@ -1,5 +1,5 @@
 ---
-title: Overview
+title: Overview of the Course
 slug: overview
 nav: Overview
 order: 4
