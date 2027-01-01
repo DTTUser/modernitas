@@ -262,3 +262,18 @@ button:disabled{ opacity:.55; cursor:default; }
 .editor-head{ flex-wrap:wrap; gap:12px; }
 .editor-head > div:first-child{ flex:1 1 260px; min-width:260px; }
 .editor-actions{ flex-wrap:wrap; justify-content:flex-end; }
+
+/* A picture he has clicked on, and the one thing he is likely to want done
+   to it. Chrome will not select an image inside a contenteditable by itself,
+   so the outline is the only sign that the click landed. The button sits on
+   the page rather than in the editable, where it would become content. */
+.page-edit img.picked{
+  outline:3px solid var(--accent); outline-offset:3px;
+}
+.pic-remove{
+  position:absolute; z-index:60;
+  font-size:15px; padding:8px 16px;
+  background:var(--paper); color:var(--warn);
+  border:1px solid var(--warn);
+}
+.pic-remove:hover:not(:disabled){ background:var(--warn); color:#fff; }

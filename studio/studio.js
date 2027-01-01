@@ -659,6 +659,95 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     reader.readAsDataURL(file);
   });
 
+  /* ------------------------------------------------- removing a picture
+
+     Chrome no longer selects an image when it is clicked inside a
+     contenteditable. The caret lands in the text beside it instead, so
+     Backspace takes a letter off a paragraph and the picture stays where it
+     is. There is no way to get rid of one at all, short of double-clicking
+     and guessing, which is not a thing to ask of anybody.
+
+     So clicking a picture selects it visibly and offers the one thing he
+     wants done to it. The button is appended to the page rather than to the
+     editable, because anything inside the editable is content and would be
+     written into his article on the next save. */
+
+  var picked = null;
+  var pickedBtn = null;
+
+  function sitBtnUnder() {
+    if (!picked || !pickedBtn) return;
+    var r = picked.getBoundingClientRect();
+    pickedBtn.style.top = (window.pageYOffset + r.bottom + 8) + 'px';
+    pickedBtn.style.left = (window.pageXOffset + r.left) + 'px';
+  }
+
+  function dropPicked() {
+    if (picked) picked.classList.remove('picked');
+    if (pickedBtn && pickedBtn.parentNode) pickedBtn.parentNode.removeChild(pickedBtn);
+    picked = null;
+    pickedBtn = null;
+  }
+
+  function pickPicked(img) {
+    if (picked === img) return;
+    dropPicked();
+    picked = img;
+    img.classList.add('picked');
+
+    pickedBtn = document.createElement('button');
+    pickedBtn.type = 'button';
+    pickedBtn.className = 'pic-remove';
+    pickedBtn.textContent = 'Remove this picture';
+    /* Keeping the caret where it is means the editable never loses focus,
+       so the click lands on the button rather than dismissing it first. */
+    pickedBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    pickedBtn.addEventListener('click', removePicked);
+    document.body.appendChild(pickedBtn);
+    sitBtnUnder();
+  }
+
+  function removePicked() {
+    if (!picked) return;
+    var box = (picked.closest && picked.closest('[contenteditable]')) || activeBody;
+    var holder = picked.parentNode;
+    holder.removeChild(picked);
+    /* A paragraph the browser wrapped round the picture and nothing else is
+       litter once the picture has gone, and an empty one leaves a gap on the
+       page that he would then have to find and delete himself. */
+    if (holder !== box && holder.parentNode
+        && !holder.textContent.trim() && !holder.querySelector('img')) {
+      holder.parentNode.removeChild(holder);
+    }
+    dropPicked();
+    box.focus();
+    markDirty();
+    edSay('Picture removed. Remember to Save.', 'ok');
+  }
+
+  [edBody, arFull].forEach(function (box) {
+    box.addEventListener('click', function (e) {
+      if (e.target && e.target.nodeName === 'IMG') pickPicked(e.target);
+      else dropPicked();
+    });
+    box.addEventListener('keydown', function (e) {
+      if (!picked) return;
+      if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); removePicked(); }
+      else if (e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Meta' && e.key !== 'Alt') {
+        dropPicked();
+      }
+    });
+  });
+
+  /* Anywhere else on the page, and the picture is no longer the subject. */
+  document.addEventListener('mousedown', function (e) {
+    if (!picked) return;
+    if (e.target === picked || e.target === pickedBtn) return;
+    dropPicked();
+  });
+  window.addEventListener('scroll', sitBtnUnder, true);
+  window.addEventListener('resize', sitBtnUnder);
+
   /* Asks the site for the picture until it answers, then swaps the local copy
      for the real one. The probe carries a changing query so a cached 404 is
      never the answer; the address written into the document stays clean. */
