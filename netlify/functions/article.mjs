@@ -113,8 +113,26 @@ export default async (req) => {
 
     try {
       const file = await gh.get(filePath);
+
+      /* Removing used to go through the Contents API, which checked the sha
+         for us and refused a stale write. This goes through the git data
+         API so that the renumbering rides in the same commit, and that has
+         no such check, so it is made here instead. */
+      if (sha !== file.sha)
+        return json({ error: 'someone else changed this article while you had it open. Reload and try again.' }, 409);
+
       const title = FM.get(FM.parse(file.text), 'title') || filePath.replace(`${DIR}/`, '');
-      await gh.remove({ path: filePath, sha, message: `Removed the ${title} article` });
+
+      /* Taking one out leaves a hole in the numbering, and the number is on
+         screen as "Position", so the survivors are renumbered in the same
+         commit. Otherwise the second article in his list tells him it is
+         the third. */
+      const { rows } = await existing(gh);
+      const left = rows.filter((r) => r.path !== filePath);
+      const files = [{ path: filePath, delete: true }];
+      left.forEach((row, i) => { if (row.order !== i + 1) files.push(withOrder(row, i + 1)); });
+
+      await gh.commitFiles({ files, message: `Removed the ${title} article` });
       return json({ removed: true });
     } catch (e) { return fail(e); }
   }

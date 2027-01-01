@@ -126,5 +126,52 @@ await t('nothing is cached', async () => {
   assert.equal((await run(() => versions(get('?path=content/02-about.md')))).headers.get('cache-control'), 'no-store');
 });
 
+console.log('\nputting an article back');
+
+/* An article carries a position, and putting its words back must not move
+   it up the page or land it on a number another article already holds. */
+const ART = 'content/articles/03-dead-man-walking.md';
+const artOld = '---\ntitle: Dead Man Walking\norder: 1\n---\n\nThe old words.\n';
+const artNow = '---\ntitle: Dead Man Walking\norder: 5\n---\n\nThe new words.\n';
+
+function artStub() {
+  puts = []; gets = [];
+  return async (url, init = {}) => {
+    const u = new URL(url); const p = u.pathname; gets.push(p + u.search);
+    if (init.method === 'PUT') {
+      puts.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ content: { sha: 'sha-new' } }), { status: 200 });
+    }
+    if (p.endsWith('/commits')) return new Response(JSON.stringify([
+      { sha: 'aaa1111', commit: { committer: { date: '2026-12-20T10:00:00Z' }, message: 'Edited the Dead Man Walking article' } },
+    ]), { status: 200 });
+    if (p.includes('/contents/content/articles/')) {
+      const ref = u.searchParams.get('ref');
+      const isOld = ref && ref !== 'main';
+      return new Response(JSON.stringify({ path: ART, sha: isOld ? 'a-old' : 'a-now',
+        type: 'file', content: b64(isOld ? artOld : artNow) }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+  };
+}
+const runArt = async (req) => {
+  const real = globalThis.fetch; globalThis.fetch = artStub();
+  try { return await versions(req); } finally { globalThis.fetch = real; }
+};
+
+await t('the words come back', async () => {
+  const res = await runArt(post({ path: ART, sha: 'aaa1111' }));
+  assert.equal(res.status, 200);
+  const written = Buffer.from(puts[0].content, 'base64').toString('utf8');
+  assert.match(written, /The old words\./);
+});
+
+await t('the position does not, so the list does not shuffle under him', async () => {
+  await runArt(post({ path: ART, sha: 'aaa1111' }));
+  const written = Buffer.from(puts[0].content, 'base64').toString('utf8');
+  assert.match(written, /^order: 5$/m, 'kept where it is');
+  assert.equal(/^order: 1$/m.test(written), false, 'did not go back to where it was');
+});
+
 console.log('\n' + (fail ? fail + ' of ' + n + ' FAILED' : 'all ' + n + ' passed'));
 process.exit(fail ? 1 : 0);

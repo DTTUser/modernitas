@@ -17,9 +17,10 @@ const art = (title, order, body) => `---\ntitle: ${title}\norder: ${order}\n---\
 let calls = [];
 let blobs = [];      /* every file body written through the git data API */
 let trees = [];      /* the paths in the tree of each commit */
+let entries = [];    /* the same, saying which were deletions */
 
 function fakeGitHub(overrides = {}) {
-  calls = []; blobs = []; trees = [];
+  calls = []; blobs = []; trees = []; entries = [];
   const files = overrides.files || {
     'content/articles/01-females-in-it.md': art('Females in IT', 1, 'Intro only.\n'),
     'content/articles/02-dead-man-walking.md': art('Dead Man Walking', 2,
@@ -42,6 +43,9 @@ function fakeGitHub(overrides = {}) {
     }
     if (p.endsWith('/git/trees') && method === 'POST') {
       trees.push(body.tree.map((t) => t.path));
+      /* A deleted entry carries a null sha and no blob, so the mapping from
+         path back to content has to skip it. */
+      entries.push(body.tree.map((t) => ({ path: t.path, deleted: t.sha === null })));
       return ok({ sha: 'newtree' });
     }
     if (p.endsWith('/git/commits') && method === 'POST') return ok({ sha: 'commit-sha' });
@@ -70,9 +74,10 @@ function fakeGitHub(overrides = {}) {
 
 /* What a commit actually wrote, by path. */
 const wrote = () => {
-  const paths = trees[trees.length - 1] || [];
+  const rows = entries[entries.length - 1] || [];
   const out = {};
-  paths.forEach((path, i) => { out[path] = blobs[i]; });
+  let b = 0;
+  rows.forEach((row) => { out[row.path] = row.deleted ? null : blobs[b++]; });
   return out;
 };
 const orderOf = (text) => Number((/^order:\s*(\d+)/m.exec(text) || [])[1]);
@@ -91,7 +96,6 @@ const run = async (body, opts = {}, overrides = {}) => {
   const res = await article(req(body, opts));
   return { res, body: await res.clone().json() };
 };
-const dels = () => calls.filter((c) => c.method === 'DELETE');
 const committed = () => trees.length > 0;
 
 console.log('\nadding an article');
@@ -253,7 +257,7 @@ await t('removing without a session deletes nothing', async () => {
   const { res } = await run({ path: 'content/articles/01-females-in-it.md', sha: 'sha-x' },
     { method: 'DELETE', cookie: null });
   assert.equal(res.status, 401);
-  assert.equal(dels().length, 0);
+  assert.equal(committed(), false);
 });
 
 await t('removing works and says so in his words', async () => {
@@ -262,22 +266,43 @@ await t('removing works and says so in his words', async () => {
     { method: 'DELETE' });
   assert.equal(res.status, 200);
   assert.equal(body.removed, true);
-  assert.equal(dels().length, 1);
-  assert.match(dels()[0].body.message, /^Removed the Females in IT article$/);
+  assert.equal(trees.length, 1);
+  assert.ok(trees[0].includes('content/articles/01-females-in-it.md'), 'the file is in the commit');
+});
+
+await t('removing closes the gap it leaves behind', async () => {
+  await run({ path: 'content/articles/01-females-in-it.md', sha: 'sha-content/articles/01-females-in-it.md' },
+    { method: 'DELETE' });
+  /* Dead Man Walking was second at order 2, and is now the only one left. */
+  assert.equal(orderOf(wrote()['content/articles/02-dead-man-walking.md']), 1);
+});
+
+await t('removing the last one renumbers nobody', async () => {
+  await run({ path: 'content/articles/02-dead-man-walking.md', sha: 'sha-content/articles/02-dead-man-walking.md' },
+    { method: 'DELETE' });
+  assert.deepEqual(trees[0], ['content/articles/02-dead-man-walking.md'],
+    'the one that went, and nothing else');
+});
+
+await t('removing with a stale sha changes nothing', async () => {
+  const { res } = await run({ path: 'content/articles/01-females-in-it.md', sha: 'sha-from-yesterday' },
+    { method: 'DELETE' });
+  assert.equal(res.status, 409);
+  assert.equal(committed(), false);
 });
 
 await t('only an article can be removed, not a page or anything else', async () => {
   for (const path of ['content/01-home.md', 'netlify.toml', 'content/articles/../../netlify.toml', '']) {
     const { res } = await run({ path, sha: 'x' }, { method: 'DELETE' });
     assert.equal(res.status, 400, 'allowed ' + path);
-    assert.equal(dels().length, 0, 'deleted ' + path);
+    assert.equal(committed(), false, 'deleted ' + path);
   }
 });
 
 await t('removing without the sha it was loaded at is refused', async () => {
   const { res } = await run({ path: 'content/articles/01-females-in-it.md' }, { method: 'DELETE' });
   assert.equal(res.status, 400);
-  assert.equal(dels().length, 0);
+  assert.equal(committed(), false);
 });
 
 await t('nothing is cached', async () => {

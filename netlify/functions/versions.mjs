@@ -18,6 +18,7 @@ import { client, isConfigured, GitHubError } from '../lib/github.mjs';
 import * as FM from '../lib/frontmatter.mjs';
 import { isPage, isArticle } from '../lib/paths.mjs';
 import { panelFor } from '../lib/pagedata.mjs';
+import { isArticle as isArt } from '../lib/paths.mjs';
 
 /* Articles have a history for the same reason pages do. */
 const editable = (p) => isPage(p) || isArticle(p);
@@ -94,6 +95,19 @@ export default async (req) => {
     const nowPage = await gh.get(filePath);
 
     const doc = FM.parse(oldPage.text);
+
+    /* Where an article sits is not one of its words. He presses Put this
+       back to get the writing he had, not to move the piece up the page,
+       and restoring an old position would either shuffle the list under him
+       or drop this article onto a number another one already holds. So the
+       position it has now is kept. */
+    if (isArt(filePath)) {
+      const orderNow = FM.get(FM.parse(nowPage.text), 'order');
+      if (orderNow !== undefined) {
+        FM.set(doc, 'order', orderNow);
+        oldPage.text = FM.serialise(doc);
+      }
+    }
     const title = FM.get(doc, 'title') || filePath.replace(/^content\//, '');
     const what = isArticle(filePath) ? 'article' : 'page';
     const message = `Put the ${title} ${what} back to an earlier version`;
