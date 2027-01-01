@@ -43,9 +43,12 @@ t('only the keys on the list', () => {
   assert.equal(v.pairs.modules, undefined);
 });
 
-t('books come back as title and blurb only', () => {
+t('books come back with the facts about them, and never the cover', () => {
   const v = readPanel(panelFor('content/05-books-and-publications.md'), BOOKS);
-  assert.deepEqual(Object.keys(v.objects.books[0]), ['title', 'blurb']);
+  assert.deepEqual(Object.keys(v.objects.books[0]),
+    ['_i', 'title', 'publisher', 'year', 'isbn', 'url', 'blurb']);
+  assert.equal(v.objects.books[0].cover, undefined);
+  assert.equal(v.objects.books[0]._i, 0, 'which row it was');
 });
 
 console.log('\nwhat a save does to the file');
@@ -65,23 +68,83 @@ t('an audience panel is edited in place', () => {
   assert.deepEqual(next.audience[1], HOME.audience[1]);
 });
 
-t('a book keeps its isbn, cover and publisher', () => {
+t('an edited book keeps the cover he never sees', () => {
   const spec = panelFor('content/05-books-and-publications.md');
-  const next = mergePanel(spec, BOOKS, { objects: { books: [{ title: 'Making It in IT', blurb: 'Rewritten by Terry.' }] } });
+  const next = mergePanel(spec, BOOKS, { objects: { books: [{ _i: 0, title: 'Making It in IT', blurb: 'Rewritten by Terry.' }] } });
   assert.equal(next.books[0].blurb, 'Rewritten by Terry.');
-  assert.equal(next.books[0].isbn, '978-1498782760');
   assert.equal(next.books[0].cover, 'a.png');
   assert.equal(next._note, BOOKS._note);
 });
 
-t('rows cannot be added or removed, because that is layout', () => {
-  const spec = panelFor('content/05-books-and-publications.md');
-  const more = mergePanel(spec, BOOKS, { objects: { books: [{ title: 'a', blurb: 'b' }, { title: 'sneaked in', blurb: 'x' }] } });
-  assert.equal(more.books.length, 1);
-  const fewer = mergePanel(spec, BOOKS, { objects: { books: [] } });
-  assert.equal(fewer.books.length, 1);
+t('the audience panels are fixed, because there the count is layout', () => {
   const home = mergePanel(panelFor('content/01-home.md'), HOME, { pairs: { audience: [['a', 'b']] } });
   assert.equal(home.audience.length, 2);
+});
+
+console.log('\nadding and removing books');
+const SPEC = panelFor('content/05-books-and-publications.md');
+
+t('a book can be added, and starts with no cover', () => {
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: [
+    { _i: 0, title: 'Making It in IT', blurb: 'A career from the inside.' },
+    { title: 'Open Systems: The Reality', publisher: 'BCS', year: '1998',
+      isbn: '', url: 'example.com/book', blurb: 'As sold, and as it turned out.' },
+  ] } });
+  assert.equal(next.books.length, 2);
+  assert.equal(next.books[1].title, 'Open Systems: The Reality');
+  assert.equal(next.books[1].cover, undefined, 'a new book has no jacket yet');
+  assert.equal(next.books[0].cover, 'a.png', 'the old one kept its jacket');
+});
+
+t('a web address typed without https still works as a link', () => {
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: [
+    { _i: 0, title: 'Making It in IT', url: 'routledge.com/x' },
+  ] } });
+  assert.equal(next.books[0].url, 'https://routledge.com/x');
+});
+
+t('an address he leaves empty stays empty, not https://', () => {
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: [{ _i: 0, title: 'Making It in IT', url: '  ' }] } });
+  assert.equal(next.books[0].url, '');
+});
+
+t('a book can be removed', () => {
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: [] } });
+  assert.equal(next.books.length, 0);
+  assert.equal(next._note, BOOKS._note, 'the note above them survives');
+});
+
+t('a row with no title is not a book', () => {
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: [
+    { _i: 0, title: 'Making It in IT' },
+    { title: '   ', blurb: 'he tabbed through and left it' },
+  ] } });
+  assert.equal(next.books.length, 1);
+});
+
+t('reordering follows the list he sends, covers and all', () => {
+  const two = { books: [
+    { title: 'One', cover: 'one.png', blurb: 'a' },
+    { title: 'Two', cover: 'two.png', blurb: 'b' },
+  ] };
+  const next = mergePanel(SPEC, two, { objects: { books: [
+    { _i: 1, title: 'Two', blurb: 'b' },
+    { _i: 0, title: 'One', blurb: 'a' },
+  ] } });
+  assert.deepEqual(next.books.map((b) => b.title), ['Two', 'One']);
+  assert.deepEqual(next.books.map((b) => b.cover), ['two.png', 'one.png']);
+});
+
+t('the list cannot be grown without end', () => {
+  const many = [];
+  for (let i = 0; i < 40; i++) many.push({ title: 'Book ' + i });
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: many } });
+  assert.equal(next.books.length, 24);
+});
+
+t('a made-up row index cannot borrow another book\u2019s cover', () => {
+  const next = mergePanel(SPEC, BOOKS, { objects: { books: [{ _i: 99, title: 'Nope' }] } });
+  assert.equal(next.books[0].cover, undefined);
 });
 
 t('a key nobody offered cannot be written', () => {

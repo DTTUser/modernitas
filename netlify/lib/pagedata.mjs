@@ -29,10 +29,22 @@ export const PANELS = {
     data: 'content/books.data.json',
     title: 'The books',
     text: [],
-    /* books is a list of objects rather than pairs, so it is named
-       separately below. */
-    objects: [['books', 'Books', ['title', 'blurb'],
-               { title: 'Title', blurb: 'What it is about' }]],
+    /* Books are a list he can add to. He is an author running his own
+       bibliography after handover, so a list that can only ever shrink is
+       the wrong shape. The audience panels above stay fixed, because there
+       the count really is layout: it is a three-up grid.
+
+       The cover is not his. It is a filename in assets/img, and a typo
+       there breaks the picture with nothing on screen to say why. A book
+       he adds shows the "Cover to come" slot until the jacket is dropped
+       in. */
+    objects: [['books', 'Books',
+               ['title', 'publisher', 'year', 'isbn', 'url', 'blurb'],
+               { title: 'Title', publisher: 'Publisher', year: 'Year',
+                 isbn: 'ISBN', url: 'Where to buy it (web address)',
+                 blurb: 'What it is about' },
+               { growable: true, max: 24, requires: 'title', add: 'Add a book',
+                 note: 'A book you add shows a \u201cCover to come\u201d panel until Michael puts the jacket in. Everything else here is yours.' }]],
   },
 };
 
@@ -47,12 +59,23 @@ export function readPanel(spec, json) {
       .map((row) => [String(row?.[0] ?? ''), String(row?.[1] ?? '')]);
   for (const [key, , fields] of spec.objects || [])
     out.objects[key] = (Array.isArray(json[key]) ? json[key] : [])
-      .map((row) => {
-        const o = {};
+      .map((row, i) => {
+        /* _i is which row this was, so a save can put an edit back on the
+           right book once he has added or removed others above it. The
+           cover filename rides along on that and is never shown. */
+        const o = { _i: i };
         for (const f of fields) o[f] = String(row?.[f] ?? '');
         return o;
       });
   return out;
+}
+
+/* A web address typed without a scheme would be read as a path on this site
+   and quietly 404, which is how a "Where to buy it" link goes nowhere. */
+function tidyUrl(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  return /^(https?:|mailto:)/i.test(s) ? s : 'https://' + s;
 }
 
 /* What comes back, merged into the file as it stands.
@@ -77,17 +100,44 @@ export function mergePanel(spec, json, edit = {}) {
       Array.isArray(given[i]) ? [str(given[i][0]), str(given[i][1])] : row);
   }
 
-  for (const [key, , fields] of spec.objects || []) {
+  for (const [key, , fields, , opts] of spec.objects || []) {
     const given = edit.objects && edit.objects[key];
     if (!Array.isArray(given) || !Array.isArray(next[key])) continue;
-    next[key] = next[key].map((row, i) => {
-      if (!given[i] || typeof given[i] !== 'object') return row;
-      const merged = { ...row };
+    const grow = opts && opts.growable;
+
+    if (!grow) {
+      next[key] = next[key].map((row, i) => {
+        if (!given[i] || typeof given[i] !== 'object') return row;
+        const merged = { ...row };
+        for (const f of fields) {
+          if (Object.prototype.hasOwnProperty.call(given[i], f)) merged[f] = str(given[i][f]);
+        }
+        return merged;
+      });
+      continue;
+    }
+
+    /* The list he sends back is the list, in his order. A row carrying _i
+       keeps everything the old row had that he never saw, which is how the
+       cover survives him adding a book above it. A row without one is new
+       and starts with only the fields on the list. */
+    const before = next[key];
+    const rows = [];
+    for (const row of given) {
+      if (!row || typeof row !== 'object') continue;
+      const from = Number.isInteger(row._i) && before[row._i] ? before[row._i] : null;
+      const merged = from ? { ...from } : {};
       for (const f of fields) {
-        if (Object.prototype.hasOwnProperty.call(given[i], f)) merged[f] = str(given[i][f]);
+        if (Object.prototype.hasOwnProperty.call(row, f)) merged[f] = str(row[f]);
+        else if (!from) merged[f] = '';
       }
-      return merged;
-    });
+      if (merged.url !== undefined) merged.url = tidyUrl(merged.url);
+      /* A row with nothing in the field that names it is not a book. */
+      if (opts.requires && !String(merged[opts.requires] ?? '').trim()) continue;
+      rows.push(merged);
+      if (opts.max && rows.length >= opts.max) break;
+    }
+    next[key] = rows;
   }
 
   return next;

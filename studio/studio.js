@@ -328,26 +328,77 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     });
 
     (labels.objects || []).forEach(function (spec) {
-      var key = spec[0], fields = spec[2], names = spec[3] || {};
+      var key = spec[0], fields = spec[2], names = spec[3] || {}, opts = spec[4] || {};
       var rows = (values.objects || {})[key] || [];
       state.objects[key] = [];
-      if (!rows.length) return;
+
       var h = document.createElement('p');
       h.className = 'row-n';
       h.textContent = spec[1];
       panelField.appendChild(h);
-      rows.forEach(function (row) {
+
+      /* Where the rows go, so a new one can be put at the end of them and
+         not after the Add button. */
+      var holder = document.createElement('div');
+      panelField.appendChild(holder);
+
+      function addRow(row, isNew) {
         var box = document.createElement('div');
         box.className = 'row';
-        var held = {};
+        var held = { _i: row && Number.isInteger(row._i) ? row._i : null, inputs: {}, box: box };
+
         fields.forEach(function (f) {
-          var g = field(f === 'blurb' ? 'long' : 'short', names[f] || f, '', row[f]);
+          var g = field(f === 'blurb' ? 'long' : 'short', names[f] || f, '', row && row[f]);
           box.appendChild(g.wrap);
-          held[f] = g.input;
+          held.inputs[f] = g.input;
         });
-        panelField.appendChild(box);
+
+        if (opts.growable) {
+          var rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'ghost-dark small';
+          rm.textContent = 'Remove this one';
+          rm.addEventListener('click', function () {
+            var named = held.inputs[opts.requires || 'title'];
+            if (named && named.value.trim() &&
+                !window.confirm('Take ' + named.value.trim() + ' off the page?')) return;
+            held.removed = true;
+            box.remove();
+            markDirty();
+          });
+          box.appendChild(rm);
+        }
+
+        holder.appendChild(box);
         state.objects[key].push(held);
-      });
+        if (isNew) {
+          markDirty();
+          var first = held.inputs[fields[0]];
+          if (first) first.focus();
+        }
+      }
+
+      rows.forEach(function (row) { addRow(row, false); });
+
+      if (opts.growable) {
+        var add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'ghost-dark small wide';
+        add.textContent = opts.add || 'Add another';
+        add.addEventListener('click', function () {
+          if (opts.max && state.objects[key].filter(function (r) { return !r.removed; }).length >= opts.max) {
+            edSay('That is as many as the page will take.', 'bad');
+            return;
+          }
+          addRow(null, true);
+        });
+        panelField.appendChild(add);
+
+        var note = document.createElement('p');
+        note.className = 'hint';
+        note.textContent = opts.note || '';
+        if (note.textContent) panelField.appendChild(note);
+      }
     });
 
     panelState = state;
@@ -361,11 +412,14 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
       out.pairs[k] = panelState.pairs[k].map(function (pair) { return [pair[0].value, pair[1].value]; });
     });
     Object.keys(panelState.objects).forEach(function (k) {
-      out.objects[k] = panelState.objects[k].map(function (held) {
-        var o = {};
-        Object.keys(held).forEach(function (f) { o[f] = held[f].value; });
-        return o;
-      });
+      out.objects[k] = panelState.objects[k]
+        .filter(function (held) { return !held.removed; })
+        .map(function (held) {
+          var o = {};
+          if (held._i !== null) o._i = held._i;
+          Object.keys(held.inputs).forEach(function (f) { o[f] = held.inputs[f].value; });
+          return o;
+        });
     });
     return out;
   }
