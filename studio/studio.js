@@ -337,6 +337,7 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
       var block = b.getAttribute('data-block');
       if (block) return setBlock(block);
       if (cmd === 'link') return openLinkBar();
+      if (cmd === 'picture') return pickPicture();
       exec(cmd);
     });
   });
@@ -402,6 +403,69 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
   linkUrl.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); document.getElementById('link-apply').click(); }
     if (e.key === 'Escape') { e.preventDefault(); document.getElementById('link-cancel').click(); }
+  });
+
+  /* --------------------------------------------------------------- pictures */
+
+  /* Opening the file chooser takes the cursor away, so where he was typing
+     is put aside first and restored before the picture is dropped in. */
+  var pictureFile = document.getElementById('picture-file');
+  var pictureAt = null;
+
+  function pickPicture() {
+    if (!current && !creating) return;
+    var sel = window.getSelection();
+    pictureAt = sel && sel.rangeCount && activeBody.contains(sel.anchorNode)
+      ? sel.getRangeAt(0).cloneRange() : null;
+    pictureFile.value = '';
+    pictureFile.click();
+  }
+
+  pictureFile.addEventListener('change', function () {
+    var file = pictureFile.files && pictureFile.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      edSay('That picture is larger than 2 MB. Save a smaller copy and try again.', 'bad');
+      return;
+    }
+
+    edSay('Adding the picture\u2026');
+
+    var reader = new FileReader();
+    reader.onerror = function () { edSay('That file could not be read.', 'bad'); };
+    reader.onload = function () {
+      fetch('/api/upload', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: file.name, data: String(reader.result) })
+      })
+        .then(function (r) {
+          if (r.status === 401) { show('gate'); return null; }
+          return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+        })
+        .then(function (res) {
+          if (!res) return;
+          if (!res.ok) { edSay(res.d.error || 'That picture could not be added.', 'bad'); return; }
+
+          activeBody.focus();
+          if (pictureAt) {
+            var sel2 = window.getSelection();
+            sel2.removeAllRanges();
+            sel2.addRange(pictureAt);
+          }
+          /* The alt text is the file name to begin with, because an empty
+             alt is worse than an imperfect one and he can change it. */
+          var alt = String(res.d.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
+          var img = '<img src="' + res.d.url + '" alt="' + alt.replace(/"/g, '&quot;') + '">';
+          try { document.execCommand('insertHTML', false, img); }
+          catch (e) { activeBody.insertAdjacentHTML('beforeend', img); }
+          markDirty();
+          edSay('Picture added. Remember to Save.', 'ok');
+        })
+        .catch(function () { edSay('Could not reach the site. The picture was not added.', 'bad'); });
+    };
+    reader.readAsDataURL(file);
   });
 
   /* ------------------------------------------------------------------ paste */

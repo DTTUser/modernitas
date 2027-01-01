@@ -92,12 +92,14 @@ export function client(opts = {}) {
     /* One file written, with the sha acting as the stale check: if somebody
        else has changed the file since it was loaded, GitHub returns 409 and
        the save is refused rather than silently overwriting them. */
-    async put({ path: filePath, text, sha, message }) {
+    async put({ path: filePath, text, base64, sha, message }) {
       return call('PUT', contentsUrl(filePath), {
         message,
         branch,
         sha,
-        content: Buffer.from(String(text), 'utf8').toString('base64'),
+        /* A picture arrives already base64 and must not be encoded twice.
+           Everything else is text on its way in. */
+        content: base64 != null ? String(base64) : Buffer.from(String(text), 'utf8').toString('base64'),
       });
     },
 
