@@ -637,16 +637,55 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
           /* The alt text is the file name to begin with, because an empty
              alt is worse than an imperfect one and he can change it. */
           var alt = String(res.d.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
-          var img = '<img src="' + res.d.url + '" alt="' + alt.replace(/"/g, '&quot;') + '">';
+
+          /* The commit has landed, but the site has not rebuilt yet, and that
+             takes about a minute. Pointing at the real address now would draw
+             a broken icon with the alt text beside it, which reads as failure
+             and invites him to upload the same picture again. So he is shown
+             the copy already on his machine, and the real address is put in
+             data-path, which is what a save writes down. When the site has
+             caught up the two are swapped and nothing was ever wrong. */
+          var local = URL.createObjectURL(file);
+          var img = '<img src="' + local + '" data-path="' + res.d.url
+                  + '" alt="' + alt.replace(/"/g, '&quot;') + '">';
           try { document.execCommand('insertHTML', false, img); }
           catch (e) { activeBody.insertAdjacentHTML('beforeend', img); }
           markDirty();
-          edSay('Picture added. Remember to Save.', 'ok');
+          waitForPicture(res.d.url, local);
+          edSay('Picture added. It takes a minute to reach the site; carry on and remember to Save.', 'ok');
         })
         .catch(function () { edSay('Could not reach the site. The picture was not added.', 'bad'); });
     };
     reader.readAsDataURL(file);
   });
+
+  /* Asks the site for the picture until it answers, then swaps the local copy
+     for the real one. The probe carries a changing query so a cached 404 is
+     never the answer; the address written into the document stays clean. */
+  function waitForPicture(url, local) {
+    var tries = 0;
+
+    function settle() {
+      var shown = document.querySelectorAll('[data-path="' + url + '"]');
+      for (var i = 0; i < shown.length; i++) {
+        shown[i].removeAttribute('data-path');
+        shown[i].removeAttribute('src');
+        shown[i].setAttribute('src', url);
+      }
+      if (local) URL.revokeObjectURL(local);
+    }
+
+    (function again() {
+      /* Three minutes. A build that has not finished by then has failed, and
+         the picture is in the history either way, so the local copy stays on
+         screen rather than turning into a broken icon in front of him. */
+      if (++tries > 45) { if (local) URL.revokeObjectURL(local); return; }
+      var probe = new Image();
+      probe.onload = settle;
+      probe.onerror = function () { setTimeout(again, 4000); };
+      probe.src = url + '?await=' + Date.now();
+    })();
+  }
 
   /* ------------------------------------------------------------------ paste */
 

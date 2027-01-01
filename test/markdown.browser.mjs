@@ -128,6 +128,20 @@ t('an image survives with its alt text',
 t('a link keeps its address',
   await fromHtml('<p>See the <a href="/books/">books page</a>.</p>') === 'See the [books page](/books/).\n');
 
+/* A picture just added is on screen as the copy from his own machine, because
+   the site takes about a minute to rebuild and the real address would draw a
+   broken icon until it does. What gets written down is where it will live, so
+   saving inside that minute is still right. He lost an edit to this once. */
+t('a picture still waiting for the site is saved by its real address',
+  await fromHtml('<p><img src="blob:http://x/9f2" data-path="/assets/img/picture2.png" alt="Picture 2"></p>')
+    === '![Picture 2](/assets/img/picture2.png)\n');
+t('and a picture with no data-path is unaffected',
+  await fromHtml('<p><img src="/assets/img/settled.png" alt="Settled"></p>')
+    === '![Settled](/assets/img/settled.png)\n');
+t('a picture dropped straight into the editable, not inside a paragraph',
+  await fromHtml('<img src="blob:http://x/3c1" data-path="/assets/img/bare.png" alt="Bare">')
+    === '![Bare](/assets/img/bare.png)\n');
+
 /* --------------------------------------------------- things Terry may type */
 console.log('\nthings Terry might type');
 t('a literal asterisk stays literal', await md2md('5 * 4 = 20\n') === '5 \\* 4 = 20\n');

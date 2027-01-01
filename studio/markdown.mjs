@@ -140,7 +140,11 @@ function inlineToMd(node, opts = {}) {
 
     if (tag === 'BR') { out += '\n'; continue; }
     if (tag === 'IMG') {
-      const src = child.getAttribute('src') || '';
+      /* A picture just uploaded is shown from the copy on his own machine,
+         because the site has not rebuilt yet and the real address would draw
+         a broken icon. data-path carries where it will live, and that is what
+         gets written down, so a save during that minute is already correct. */
+      const src = child.getAttribute('data-path') || child.getAttribute('src') || '';
       const alt = child.getAttribute('alt') || '';
       out += `![${alt}](${src})`;
       continue;
