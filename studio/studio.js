@@ -80,8 +80,44 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
   var edBody  = document.getElementById('ed-body');
   var edSave  = document.getElementById('ed-save');
 
+  var artList    = document.getElementById('article-list');
+  var artListMsg = document.getElementById('article-list-msg');
+  var newArtBtn  = document.getElementById('new-article');
+  var whereBox   = document.getElementById('article-where');
+  var pageOnly   = document.getElementById('page-only');
+  var fullBlock  = document.getElementById('full-block');
+  var arFull     = document.getElementById('ar-full');
+  var edDelete   = document.getElementById('ed-delete');
+  var edHistory  = document.getElementById('ed-history');
+  var bodyLabel  = document.getElementById('ed-body-label');
+  var bodyHint   = document.getElementById('ed-body-hint');
+
   var current = null;   /* the page on screen, with the sha it was loaded at */
   var loaded  = false;  /* the list is fetched once per sign-in, not per click */
+  var creating = false; /* a new article that has no file behind it yet */
+
+  function whereHere() {
+    var on = whereBox.querySelector('input[value="here"]');
+    return !on || on.checked;
+  }
+  function setWhere(here) {
+    whereBox.querySelector('input[value="' + (here ? 'here' : 'away') + '"]').checked = true;
+    fullBlock.hidden = !here;
+  }
+
+  /* One editor, three shapes. Showing the right boxes is all that separates
+     a page from an article from an article that does not exist yet. */
+  function dress(kind) {
+    var article = kind !== 'page';
+    pageOnly.hidden  = article;
+    whereBox.hidden  = !article;
+    edDelete.hidden  = kind !== 'article';
+    edHistory.hidden = kind === 'new';
+    bodyLabel.textContent = article ? 'The introduction' : 'The page';
+    bodyHint.hidden = article;
+    if (article) fullBlock.hidden = !whereHere();
+    else fullBlock.hidden = true;
+  }
 
   function edSay(text, kind) {
     edMsg.textContent = text || '';
@@ -122,14 +158,43 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
           list.appendChild(li);
         });
         if (!res.d.pages.length) { listMsg.hidden = false; listMsg.textContent = 'No pages found.'; }
+
+        var articles = res.d.articles || [];
+        artList.textContent = '';
+        artListMsg.hidden = articles.length > 0;
+        if (!articles.length) artListMsg.textContent = 'No articles yet.';
+        articles.forEach(function (a) {
+          var li = document.createElement('li');
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'page-btn';
+          b.textContent = a.title;
+          b.setAttribute('data-path', a.path);
+          if (!a.here) {
+            var tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = 'published elsewhere';
+            b.appendChild(tag);
+          }
+          b.addEventListener('click', function () { openPage(a.path, b); });
+          li.appendChild(b);
+          artList.appendChild(li);
+        });
       })
       .catch(function () { listMsg.textContent = 'Could not reach the site. Try again in a moment.'; });
   }
 
+  function selectOnly(button) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.sidebar .page-btn'), function (b) {
+        b.classList.toggle('on', b === button);
+      });
+  }
+
   function openPage(path, button) {
-    Array.prototype.forEach.call(list.querySelectorAll('.page-btn'), function (b) {
-      b.classList.toggle('on', b === button);
-    });
+    selectOnly(button);
+    creating = false;
+    versions.hidden = true;
     edSay('Loading…');
     empty.hidden = true;
     editor.hidden = false;
@@ -142,12 +207,24 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
       .then(function (res) {
         if (!res) return;
         if (!res.ok) { edSay(res.d.error || 'That page could not be opened.', 'bad'); return; }
-        current = { path: res.d.path, sha: res.d.sha };
+        current = { path: res.d.path, sha: res.d.sha, type: res.d.type || 'page' };
         edSay('');
         edName.textContent = res.d.fields.title || res.d.path;
         edTitle.value = res.d.fields.title || '';
-        edLede.value  = res.d.fields.lede  || '';
-        edBody.innerHTML = toHtml(res.d.body || '');
+        edSave.textContent = 'Save';
+
+        if (current.type === 'article') {
+          dress('article');
+          edBody.innerHTML = toHtml(res.d.intro || '');
+          arFull.innerHTML = toHtml(res.d.full  || '');
+          setWhere(Boolean((res.d.full || '').trim()));
+        } else {
+          dress('page');
+          edLede.value = res.d.fields.lede || '';
+          edBody.innerHTML = toHtml(res.d.body || '');
+          arFull.innerHTML = '';
+        }
+
         dirty = false;
         edSave.disabled = true;
 
@@ -171,17 +248,53 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
   function closePages() {
     loaded = false;
     current = null;
+    creating = false;
     list.textContent = '';
+    artList.textContent = '';
     editor.hidden = true;
     empty.hidden = false;
   }
+
+  /* ------------------------------------------------------- a new article */
+
+  newArtBtn.addEventListener('click', function () {
+    if (dirty && !window.confirm(
+      'You have changes that are not saved. Start a new article anyway?')) return;
+    selectOnly(null);
+    creating = true;
+    current = null;
+    versions.hidden = true;
+    empty.hidden = true;
+    editor.hidden = false;
+    dress('new');
+    edName.textContent = 'New article';
+    edChips.textContent = '';
+    edTitle.value = '';
+    edBody.innerHTML = '';
+    arFull.innerHTML = '';
+    setWhere(true);
+    edSave.textContent = 'Add the article';
+    edSave.disabled = false;
+    dirty = false;
+    /* Plain guidance, not a warning: .msg on its own is the red one. */
+    edSay('It appears at the end of the Articles page once you add it.', 'ok');
+    edTitle.focus();
+  });
+
+  Array.prototype.forEach.call(whereBox.querySelectorAll('input[name="where"]'),
+    function (r) {
+      r.addEventListener('change', function () {
+        fullBlock.hidden = !whereHere();
+        markDirty();
+      });
+    });
 
   /* ------------------------------------------------------------- formatting */
 
   var dirty = false;
 
   function markDirty() {
-    if (!current) return;
+    if (!current && !creating) return;
     dirty = true;
     edSave.disabled = false;
     if (edMsg.textContent === 'Saved.') edSay('');
@@ -192,8 +305,16 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
      in every browser he might open, and everything it produces is thrown
      through the serialiser on the way out, so its untidiness never reaches
      the repository. */
+  /* Two rich text boxes now, so the toolbar has to know which one it is
+     pointed at. Whichever was last focused wins, and the introduction is
+     the sensible default because every article has one. */
+  var activeBody = edBody;
+  [edBody, arFull].forEach(function (el) {
+    el.addEventListener('focus', function () { activeBody = el; });
+  });
+
   function exec(cmd, value) {
-    edBody.focus();
+    activeBody.focus();
     try { document.execCommand(cmd, false, value); } catch (e) { /* nothing to do */ }
     markDirty();
   }
@@ -230,7 +351,7 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     var sel = window.getSelection();
     if (!sel || !sel.anchorNode) return null;
     var n = sel.anchorNode;
-    while (n && n !== edBody) {
+    while (n && n !== activeBody) {
       if (n.nodeType === 1 && n.nodeName === 'A') return n;
       n = n.parentNode;
     }
@@ -263,19 +384,19 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     /* A bare domain typed without a scheme would otherwise be read as a path
        on this site and quietly 404. */
     if (!/^(https?:|mailto:|\/|#)/i.test(url)) url = 'https://' + url;
-    edBody.focus();
+    activeBody.focus();
     if (restoreSelection()) exec('createLink', url);
     closeLinkBar();
   });
 
   document.getElementById('link-remove').addEventListener('click', function () {
-    edBody.focus();
+    activeBody.focus();
     if (restoreSelection()) exec('unlink');
     closeLinkBar();
   });
 
   document.getElementById('link-cancel').addEventListener('click', function () {
-    edBody.focus(); restoreSelection(); closeLinkBar();
+    activeBody.focus(); restoreSelection(); closeLinkBar();
   });
 
   linkUrl.addEventListener('keydown', function (e) {
@@ -289,40 +410,104 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
      and a Word paste carries its own typefaces, colours and sizes with it.
      Letting those in is exactly the drift the site is built to prevent, so
      the formatting is dropped at the door and the buttons put it back. */
-  edBody.addEventListener('paste', function (e) {
-    e.preventDefault();
-    var text = (e.clipboardData || window.clipboardData).getData('text/plain');
-    if (!text) return;
-    var html = toHtml(text);
-    try { document.execCommand('insertHTML', false, html); }
-    catch (err) { document.execCommand('insertText', false, text); }
-    markDirty();
-  });
+  [edBody, arFull].forEach(function (el) {
+    el.addEventListener('paste', function (e) {
+      e.preventDefault();
+      var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      if (!text) return;
+      var html = toHtml(text);
+      try { document.execCommand('insertHTML', false, html); }
+      catch (err) { document.execCommand('insertText', false, text); }
+      markDirty();
+    });
 
-  edBody.addEventListener('input', markDirty);
+    el.addEventListener('input', markDirty);
 
-  edBody.addEventListener('keydown', function (e) {
-    var meta = e.metaKey || e.ctrlKey;
-    if (meta && e.key.toLowerCase() === 'b') { e.preventDefault(); exec('bold'); }
-    if (meta && e.key.toLowerCase() === 'i') { e.preventDefault(); exec('italic'); }
-    if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); openLinkBar(); }
+    el.addEventListener('keydown', function (e) {
+      var meta = e.metaKey || e.ctrlKey;
+      if (meta && e.key.toLowerCase() === 'b') { e.preventDefault(); exec('bold'); }
+      if (meta && e.key.toLowerCase() === 'i') { e.preventDefault(); exec('italic'); }
+      if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); openLinkBar(); }
+    });
   });
 
   [edTitle, edLede].forEach(function (el) { el.addEventListener('input', markDirty); });
 
   /* ---------------------------------------------------------------- saving */
 
+  /* An article is one file on the server but two boxes here, so it is put
+     back together on the way out. The marker is the same one build.mjs
+     splits on, and a piece published elsewhere simply has nothing after
+     it. */
+  function articleBody() {
+    var intro = toMarkdown(edBody).trim();
+    if (!whereHere()) return intro;
+    var full = toMarkdown(arFull).trim();
+    return full ? intro + '\n\n<!-- full article -->\n\n' + full : intro;
+  }
+
   function pendingEdit() {
+    var article = current && current.type === 'article';
     return {
       path: current && current.path,
       sha: current && current.sha,
-      fields: { title: edTitle.value, lede: edLede.value },
-      body: toMarkdown(edBody)
+      fields: article ? { title: edTitle.value } : { title: edTitle.value, lede: edLede.value },
+      body: article ? articleBody() : toMarkdown(edBody)
     };
   }
   window.__pendingEdit = pendingEdit;   /* used by the tests, harmless here */
 
+  /* A new article is a different request to a different function, so the
+     Save button forks here rather than pretending one shape fits both. */
+  function createArticle() {
+    if (!edTitle.value.trim()) { edSay('The article needs a title.', 'bad'); edTitle.focus(); return; }
+    if (!toMarkdown(edBody).trim()) { edSay('The introduction is empty.', 'bad'); edBody.focus(); return; }
+    if (whereHere() && !toMarkdown(arFull).trim()) {
+      edSay('The full article is empty. If the piece is published elsewhere, say so above.', 'bad');
+      arFull.focus();
+      return;
+    }
+
+    edSave.disabled = true;
+    edSay('Adding\u2026');
+
+    fetch('/api/article', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: edTitle.value,
+        here: whereHere(),
+        intro: toMarkdown(edBody),
+        full: whereHere() ? toMarkdown(arFull) : ''
+      })
+    })
+      .then(function (r) {
+        if (r.status === 401) { show('gate'); return null; }
+        return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      })
+      .then(function (res) {
+        if (!res) return;
+        if (!res.ok) { edSay(res.d.error || 'That could not be added.', 'bad'); edSave.disabled = false; return; }
+        creating = false;
+        dirty = false;
+        var added = res.d.path;
+        /* Read it back from the repository rather than trusting what is on
+           screen, so what he edits next is what was actually written. */
+        loadList().then(function () {
+          var b = artList.querySelector('.page-btn[data-path="' + added + '"]');
+          if (b) openPage(added, b);
+          edSay('Added. The site updates itself in a minute or two.', 'ok');
+        });
+      })
+      .catch(function () {
+        edSay('Could not reach the site. Nothing was added. Try again in a moment.', 'bad');
+        edSave.disabled = false;
+      });
+  }
+
   edSave.addEventListener('click', function () {
+    if (creating) return createArticle();
     if (!current) return;
     edSave.disabled = true;
     edSay('Saving\u2026');
@@ -457,7 +642,7 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
         dirty = false;
         /* Reload rather than patch the screen: what is on the page now came
            from the repository, so it should be read back from there. */
-        var b = list.querySelector('.page-btn[data-path="' + current.path + '"]');
+        var b = document.querySelector('.sidebar .page-btn[data-path="' + current.path + '"]');
         openPage(current.path, b);
         edSay(res.d.unchanged
           ? 'That version is the one already live.'
@@ -472,12 +657,49 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
   /* If the title changed, the list on the left is now telling him something
      that is not true. */
   function refreshNavName(path, title) {
-    var b = list.querySelector('.page-btn[data-path="' + path + '"]');
+    var b = document.querySelector('.sidebar .page-btn[data-path="' + path + '"]');
     if (!b) return;
     var tag = b.querySelector('.tag');
     b.textContent = title;
     if (tag) b.appendChild(tag);
   }
+
+  /* ------------------------------------------------------------- removing */
+
+  edDelete.addEventListener('click', function () {
+    if (!current || current.type !== 'article') return;
+    var name = edTitle.value || 'this article';
+    if (!window.confirm('Remove ' + name + ' from the Articles page?\n\n' +
+      'It comes off the site at the next update. Earlier versions are still in the history, so it can be put back.')) return;
+
+    edDelete.disabled = true;
+    edSay('Removing\u2026');
+
+    fetch('/api/article', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: current.path, sha: current.sha })
+    })
+      .then(function (r) {
+        if (r.status === 401) { show('gate'); return null; }
+        return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      })
+      .then(function (res) {
+        if (!res) return;
+        if (!res.ok) { edSay(res.d.error || 'That could not be removed.', 'bad'); edDelete.disabled = false; return; }
+        dirty = false;
+        current = null;
+        editor.hidden = true;
+        empty.hidden = false;
+        edDelete.disabled = false;
+        loadList();
+      })
+      .catch(function () {
+        edSay('Could not reach the site. Nothing was removed.', 'bad');
+        edDelete.disabled = false;
+      });
+  });
 
   /* Losing an afternoon's typing to a stray click on Sign out is the kind of
      thing that ends an experiment like this. */

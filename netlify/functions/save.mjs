@@ -14,7 +14,7 @@
 import { requireSession } from '../lib/session.mjs';
 import { client, isConfigured, GitHubError } from '../lib/github.mjs';
 import * as FM from '../lib/frontmatter.mjs';
-import { isPage } from '../lib/paths.mjs';
+import { isPage, isArticle } from '../lib/paths.mjs';
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -30,7 +30,7 @@ const MAX_BODY = 200 * 1024;
    written for him and not for a developer. */
 function messageFor(doc, filePath) {
   const title = FM.get(doc, 'title') || filePath.replace(/^content\//, '');
-  return `Edited the ${title} page`;
+  return `Edited the ${title} ${isArticle(filePath) ? 'article' : 'page'}`;
 }
 
 export default async (req) => {
@@ -44,7 +44,7 @@ export default async (req) => {
   if (!payload || typeof payload !== 'object') return json({ error: 'nothing to save' }, 400);
 
   const { path: filePath, sha, fields, body } = payload;
-  if (!isPage(filePath)) return json({ error: 'not an editable page' }, 400);
+  if (!isPage(filePath) && !isArticle(filePath)) return json({ error: 'not an editable page' }, 400);
   if (!sha || typeof sha !== 'string') return json({ error: 'reload the page and try again' }, 400);
   if (typeof body !== 'string') return json({ error: 'nothing to save' }, 400);
   if (body.length > MAX_BODY) return json({ error: 'that page is too long to save' }, 413);

@@ -25,6 +25,10 @@ function fakeGitHub(overrides = {}) {
     'content/01-home.md': page('Home', 'home', 1, 'Lede one.'),
     'content/02-about.md': page('About', 'about', 2, 'Lede two.'),
     'content/08-privacy.md': page('Privacy', 'privacy', 8, 'Lede three.'),
+    'content/articles/01-theirs.md':
+      '---\ntitle: Theirs\norder: 1\n---\n\nSee the link.\n',
+    'content/articles/02-mine.md':
+      '---\ntitle: Mine\norder: 2\n---\n\nShort intro.\n\n<!-- full article -->\n\nThe whole piece.\n',
     ...(overrides.files || {}),
   };
   return async (url, init = {}) => {
@@ -33,11 +37,16 @@ function fakeGitHub(overrides = {}) {
     const p = decodeURIComponent(u.pathname);
     const ok = (body) => new Response(JSON.stringify(body), { status: 200 });
 
+    if (p === '/repos/terry/modernitas/contents/content/articles') {
+      if (overrides.noArticles) return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+      return ok(Object.keys(files).filter((f) => f.startsWith('content/articles/')).map((f) => ({
+        name: f.split('/').pop(), path: f, type: 'file', sha: 'sha-' + f, size: files[f].length })));
+    }
     if (p === '/repos/terry/modernitas/contents/content') {
       return ok([
         ...Object.keys(files).map((f) => ({ name: f.split('/').pop(), path: f, type: 'file', sha: 'sha-' + f, size: files[f].length })),
         { name: 'drafts', path: 'content/drafts', type: 'dir', sha: 'd' },
-        { name: 'articles.data.json', path: 'content/articles.data.json', type: 'file', sha: 'a', size: 2 },
+        { name: 'articles', path: 'content/articles', type: 'dir', sha: 'a' },
       ]);
     }
     const m = p.match(/^\/repos\/terry\/modernitas\/contents\/(.+)$/);
@@ -65,10 +74,23 @@ await t('drafts, netlify.toml and traversal are not', () => {
                    'content/.git/config', '', null, 'content/drafts'])
     assert.equal(P.isPage(p), false, 'allowed ' + p);
 });
-await t('only the three data files are writable data', () => {
-  assert.ok(P.isData('content/articles.data.json'));
+await t('only the two data files are writable data', () => {
   assert.ok(P.isData('content/books.data.json'));
+  assert.ok(P.isData('content/home.data.json'));
   assert.equal(P.isData('content/secrets.data.json'), false);
+  /* There is no articles index. Articles are files in a directory and the
+     build reads the directory, so nothing may write an index that the rest
+     of the site would then disagree with. */
+  assert.equal(P.isData('content/articles.data.json'), false);
+});
+await t('articles are editable, and only inside their own directory', () => {
+  assert.ok(P.isArticle('content/articles/01-females-in-it.md'));
+  assert.ok(P.isWritable('content/articles/01-females-in-it.md'));
+  assert.equal(P.isArticle('content/01-home.md'), false);
+  assert.equal(P.isPage('content/articles/01-females-in-it.md'), false);
+  for (const bad of ['content/articles/../../netlify.toml', 'content/articles/sub/x.md',
+                     'content/articles/x.json', 'content/articles/', '', null])
+    assert.equal(P.isArticle(bad), false, 'allowed ' + bad);
 });
 await t('images are jpg, png, webp under assets/img only', () => {
   assert.ok(P.isImage('assets/img/photo.jpg'));
@@ -185,6 +207,47 @@ await t('an unconfigured deploy says so rather than failing oddly', async () => 
 await t('nothing is cached', async () => {
   const r = await withGitHub(() => content(req()));
   assert.equal(r.headers.get('cache-control'), 'no-store');
+});
+
+console.log('\narticles');
+await t('the list carries the articles as well as the pages', async () => {
+  const d = await (await withGitHub(() => content(req()))).json();
+  assert.equal(d.articles.length, 2);
+  assert.deepEqual(d.articles.map((a) => a.title), ['Theirs', 'Mine']);
+  /* 'here' is what puts the "published elsewhere" tag on the list. */
+  assert.deepEqual(d.articles.map((a) => a.here), [false, true]);
+});
+
+await t('a site with no articles directory is not an error', async () => {
+  const r = await withGitHub(() => content(req()), { noArticles: true });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).articles, []);
+});
+
+await t('one article comes back split into its two halves', async () => {
+  const d = await (await withGitHub(() => content(req('?path=content/articles/02-mine.md')))).json();
+  assert.equal(d.type, 'article');
+  assert.equal(d.fields.title, 'Mine');
+  assert.equal(d.intro, 'Short intro.');
+  assert.equal(d.full, 'The whole piece.');
+  assert.equal(d.locked.order, '2');
+});
+
+await t('a piece published elsewhere has an empty full half', async () => {
+  const d = await (await withGitHub(() => content(req('?path=content/articles/01-theirs.md')))).json();
+  assert.equal(d.intro, 'See the link.');
+  assert.equal(d.full, '');
+});
+
+await t('a page still comes back as a page', async () => {
+  const d = await (await withGitHub(() => content(req('?path=content/01-home.md')))).json();
+  assert.equal(d.type, 'page');
+  assert.equal(d.fields.lede, 'Lede one.');
+});
+
+await t('drafts are still invisible to the editor', async () => {
+  const r = await withGitHub(() => content(req('?path=content/drafts/01-home.md')));
+  assert.equal(r.status, 400);
 });
 
 console.log('\n' + (fail ? fail + ' of ' + n + ' FAILED' : 'all ' + n + ' passed'));

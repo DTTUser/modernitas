@@ -169,7 +169,11 @@ button:disabled{ opacity:.55; cursor:default; }
   border:1px solid var(--card); background:var(--paper); color:var(--muted);
   font:inherit; border-radius:5px; padding:7px 14px; cursor:pointer;
 }
-.ghost-dark:hover{ background:var(--sunken); color:var(--ink); }
+/* :not(:disabled) is needed to outrank the blanket button:hover rule near
+   the top of this file, which otherwise fills these buttons with the dark
+   accent and leaves near-black text on it. Affects Remove, Earlier
+   versions, Close, Put this back and the link bar. */
+.ghost-dark:hover:not(:disabled){ background:var(--sunken); color:var(--ink); }
 
 /* ------------------------------------------------------------ the page */
 .page-edit{
@@ -210,3 +214,27 @@ button:disabled{ opacity:.55; cursor:default; }
   font-size:12px; color:var(--muted); background:var(--card);
   border-radius:999px; padding:3px 10px; white-space:nowrap;
 }
+
+/* -------------------------------------------------------------- articles */
+/* Articles sit under the pages in the same list style, because to Terry
+   they are the same action: pick a thing on the left, change the words on
+   the right. */
+.sidebar h2.side-gap{ margin-top:26px; }
+.wide{ display:block; width:100%; margin-top:10px; text-align:center; }
+.wide:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+.where{
+  border:1px solid var(--card); border-radius:6px; background:var(--sunken);
+  padding:14px 18px 18px; margin:26px 0 4px;
+}
+.where legend{ font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:0 6px; }
+/* These are labels, so .editor label has already made them small, grey and
+   uppercase, which is right for a field name and wrong for a sentence
+   somebody has to read. */
+.where .radio{
+  display:flex; gap:10px; align-items:flex-start; cursor:pointer;
+  font-size:15px; line-height:1.45; letter-spacing:normal;
+  text-transform:none; font-weight:400; color:var(--ink);
+  margin:10px 0 0;
+}
+.where .radio input{ margin-top:3px; flex:none; }

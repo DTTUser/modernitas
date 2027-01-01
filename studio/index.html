@@ -33,10 +33,15 @@
   </header>
 
   <main class="shell">
-    <nav class="sidebar" aria-label="Pages">
+    <nav class="sidebar" aria-label="Pages and articles">
       <h2>Pages</h2>
       <ul id="page-list" class="pages"></ul>
       <p class="pending" id="page-list-msg">Loading…</p>
+
+      <h2 class="side-gap">Articles</h2>
+      <ul id="article-list" class="pages"></ul>
+      <p class="pending" id="article-list-msg">Loading…</p>
+      <button type="button" id="new-article" class="ghost-dark small wide">New article</button>
     </nav>
 
     <section class="stage" id="stage">
@@ -52,6 +57,7 @@
             <p class="chips" id="ed-chips"></p>
           </div>
           <div class="editor-actions">
+            <button type="button" id="ed-delete" class="ghost-dark" hidden>Remove</button>
             <button type="button" id="ed-history" class="ghost-dark">Earlier versions</button>
             <button type="button" id="ed-save" class="primary" disabled>Save</button>
           </div>
@@ -72,11 +78,27 @@
         <input id="ed-title" type="text" spellcheck="true">
         <p class="hint">The heading at the top of the page, and the name in the browser tab.</p>
 
-        <label for="ed-lede">Standfirst</label>
-        <textarea id="ed-lede" rows="2" spellcheck="true"></textarea>
-        <p class="hint">The line in larger type under the title. Leave it empty if the page does not need one.</p>
+        <div id="page-only">
+          <label for="ed-lede">Standfirst</label>
+          <textarea id="ed-lede" rows="2" spellcheck="true"></textarea>
+          <p class="hint">The line in larger type under the title. Leave it empty if the page does not need one.</p>
+        </div>
 
-        <label for="ed-body">The page</label>
+        <fieldset id="article-where" class="where" hidden>
+          <legend>Where is this article published?</legend>
+          <label class="radio">
+            <input type="radio" name="where" value="here" checked>
+            <span>Written here. The whole piece goes on the site, behind a
+              &ldquo;Read the full article&rdquo; switch.</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="where" value="away">
+            <span>Published elsewhere. A short introduction with a link out,
+              and nothing behind it.</span>
+          </label>
+        </fieldset>
+
+        <label for="ed-body" id="ed-body-label">The page</label>
 
         <div class="toolbar" role="toolbar" aria-label="Formatting">
           <button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
@@ -104,9 +126,17 @@
 
         <div id="ed-body" class="page-edit" contenteditable="true" spellcheck="true"
              role="textbox" aria-multiline="true"></div>
-        <p class="hint">Pasted text comes in as plain words, so nothing from Word can
+        <p class="hint" id="ed-body-hint">Pasted text comes in as plain words, so nothing from Word can
           drag its own typefaces onto the site. Use the buttons above to format it.
           After you press Save the site takes a minute or two to catch up.</p>
+
+        <div id="full-block" hidden>
+          <label for="ar-full">The full article</label>
+          <div id="ar-full" class="page-edit" contenteditable="true" spellcheck="true"
+               role="textbox" aria-multiline="true"></div>
+          <p class="hint">This sits behind the &ldquo;Read the full article&rdquo; switch on
+            the Articles page. It is still in the page, so Google can find it.</p>
+        </div>
       </article>
     </section>
   </main>
