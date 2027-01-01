@@ -1,6 +1,6 @@
 ---
 title: What is digital transformation?
-order: 3
+order: 2
 ---
 
 Digital transformation (DTX) is about as well understood by IT guru and IT ignorant alike as the equations in Einstein's General Relativity theory. This is no surprise because DTX means different things to almost everybody. The RESOURCE, part of the '*Introduction to Modern IT*' might clear up some of the mystery.
