@@ -1,6 +1,6 @@
 ---
 title: This is a test of H5P.
-order: 2
+order: 1
 ---
 
 This is test text.
