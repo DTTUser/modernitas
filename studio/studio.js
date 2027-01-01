@@ -88,6 +88,8 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
   var fullBlock  = document.getElementById('full-block');
   var arFull     = document.getElementById('ar-full');
   var edDelete   = document.getElementById('ed-delete');
+  var edUp       = document.getElementById('ed-up');
+  var edDown     = document.getElementById('ed-down');
   var edHistory  = document.getElementById('ed-history');
   var bodyLabel  = document.getElementById('ed-body-label');
   var bodyHint   = document.getElementById('ed-body-hint');
@@ -116,6 +118,8 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     pageOnly.hidden  = article;
     whereBox.hidden  = !article;
     edDelete.hidden  = kind !== 'article';
+    edUp.hidden      = kind !== 'article';
+    edDown.hidden    = kind !== 'article';
     edHistory.hidden = kind === 'new';
     bodyLabel.textContent = article ? 'The introduction' : 'The page';
     bodyHint.hidden = article;
@@ -853,6 +857,56 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     b.textContent = title;
     if (tag) b.appendChild(tag);
   }
+
+  /* ------------------------------------------------------------- reordering */
+
+  /* Position is stored in the file, so moving is a save like any other and
+     lands in the history with the rest. Both neighbours move in one commit,
+     so the list is never briefly holding two articles in one place. */
+  function moveArticle(direction) {
+    if (!current || current.type !== 'article') return;
+    if (dirty && !window.confirm(
+      'You have changes on this article that are not saved. Moving it will lose them. Carry on?')) return;
+
+    edUp.disabled = edDown.disabled = true;
+    edSay('Moving\u2026');
+
+    fetch('/api/article', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ move: direction, path: current.path })
+    })
+      .then(function (r) {
+        if (r.status === 401) { show('gate'); return null; }
+        return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      })
+      .then(function (res) {
+        if (!res) return;
+        edUp.disabled = edDown.disabled = false;
+        if (!res.ok) { edSay(res.d.error || 'That could not be moved.', 'bad'); return; }
+        if (res.d.unchanged) {
+          edSay(direction === 'up'
+            ? 'That is already the first article.'
+            : 'That is already the last article.', 'ok');
+          return;
+        }
+        dirty = false;
+        var was = current.path;
+        loadList().then(function () {
+          var b = artList.querySelector('.page-btn[data-path="' + was + '"]');
+          if (b) openPage(was, b);
+          edSay('Moved. The site updates itself in a minute or two.', 'ok');
+        });
+      })
+      .catch(function () {
+        edUp.disabled = edDown.disabled = false;
+        edSay('Could not reach the site. Nothing was moved.', 'bad');
+      });
+  }
+
+  edUp.addEventListener('click', function () { moveArticle('up'); });
+  edDown.addEventListener('click', function () { moveArticle('down'); });
 
   /* ------------------------------------------------------------- removing */
 

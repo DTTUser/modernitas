@@ -1,5 +1,6 @@
 /* ---------------------------------------------------------------------------
    POST   /api/article  { title, here, intro, full }   a new article
+   POST   /api/article  { move: 'up'|'down', path }     change its position
    DELETE /api/article  { path, sha }                  remove one
 
    An article is a single file in content/articles/. build.mjs reads the
@@ -10,6 +11,12 @@
    The whole article arrives in one go rather than being created empty and
    filled in afterwards, so there is never a moment when the Articles page
    carries a heading with nothing under it.
+
+   A new article goes to the TOP. The articles are the reason to come back
+   to the site, and the bottom of a list of eight is where a new piece goes
+   to not be read. Everything else shifts down one, in the same commit, so
+   the positions stay 1 to n and the number on screen always means what it
+   says.
 
    'here' is Terry's choice in plain words: an article written here carries
    the full piece behind a "Read the full article" switch, and one published
@@ -50,21 +57,39 @@ const fail = (e) => {
 async function existing(gh) {
   try {
     const files = (await gh.list(DIR)).filter((f) => f.type === 'file' && isArticle(f.path));
-    const orders = await Promise.all(files.map(async (f) =>
-      Number(FM.get(FM.parse((await gh.get(f.path)).text), 'order') ?? 0) || 0));
-    return { names: new Set(files.map((f) => f.name)), maxOrder: orders.length ? Math.max(...orders) : 0 };
+    const rows = await Promise.all(files.map(async (f) => {
+      const file = await gh.get(f.path);
+      const doc = FM.parse(file.text);
+      return {
+        path: f.path, name: f.name, sha: file.sha, doc,
+        title: FM.get(doc, 'title') || f.name,
+        order: Number(FM.get(doc, 'order') ?? 0) || 0,
+      };
+    }));
+    rows.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+    return { rows, names: new Set(files.map((f) => f.name)) };
   } catch (e) {
-    if (e instanceof GitHubError && e.status === 404) return { names: new Set(), maxOrder: 0 };
+    if (e instanceof GitHubError && e.status === 404) return { rows: [], names: new Set() };
     throw e;
   }
 }
 
-function filenameFor(title, order, taken) {
+/* One file rewritten with a new position and nothing else touched. */
+function withOrder(row, order) {
+  FM.set(row.doc, 'order', String(order));
+  return { path: row.path, text: FM.serialise(row.doc) };
+}
+
+/* The eight files Terry sent carry a number in front of the name, from
+   when the order was the order they were imported in. Position now lives in
+   the front matter and moves when he moves an article, so a number in the
+   filename would start telling lies the first time he used Move up. New
+   files are named after the article and nothing else. */
+function filenameFor(title, taken) {
   const stem = slugifyFilename(`${title}.md`).replace(/\.md$/, '') || 'article';
-  const pad = String(order).padStart(2, '0');
-  let name = `${pad}-${stem}.md`;
+  let name = `${stem}.md`;
   let n = 2;
-  while (taken.has(name)) name = `${pad}-${stem}-${n++}.md`;
+  while (taken.has(name)) name = `${stem}-${n++}.md`;
   return name;
 }
 
@@ -94,6 +119,31 @@ export default async (req) => {
     } catch (e) { return fail(e); }
   }
 
+  /* --------------------------------------------------------------- move */
+  if (payload.move === 'up' || payload.move === 'down') {
+    const filePath = payload.path;
+    if (!isArticle(filePath)) return json({ error: 'not an article' }, 400);
+
+    try {
+      const { rows } = await existing(gh);
+      const i = rows.findIndex((r) => r.path === filePath);
+      if (i === -1) return json({ error: 'that article is not there' }, 404);
+
+      const j = payload.move === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= rows.length) return json({ unchanged: true, reason: 'end' });
+
+      /* Swapping the two positions is the whole operation, and both files
+         go in one commit so the list is never briefly holding two articles
+         at the same position. */
+      const a = rows[i], b = rows[j];
+      await gh.commitFiles({
+        files: [withOrder(a, b.order), withOrder(b, a.order)],
+        message: `Moved the ${a.title} article ${payload.move}`,
+      });
+      return json({ moved: true });
+    } catch (e) { return fail(e); }
+  }
+
   /* ------------------------------------------------------------- create */
   const title = String(payload.title ?? '').replace(/[\r\n]+/g, ' ').trim();
   const intro = typeof payload.intro === 'string' ? payload.intro : '';
@@ -107,22 +157,25 @@ export default async (req) => {
   if (here && !full.trim()) return json({ error: 'the full article is empty' }, 400);
 
   try {
-    const { names, maxOrder } = await existing(gh);
-    const order = maxOrder + 1;
-    const name = filenameFor(title, order, names);
+    const { rows, names } = await existing(gh);
+    const name = filenameFor(title, names);
     const filePath = `${DIR}/${name}`;
 
     const body = here
       ? `${intro.trim()}\n\n<!-- full article -->\n\n${full.trim()}\n`
       : `${intro.trim()}\n`;
 
-    const text = `---\ntitle: ${title}\norder: ${order}\n---\n\n${body}`;
+    const text = `---\ntitle: ${title}\norder: 1\n---\n\n${body}`;
 
-    /* No sha: the Contents API only creates when there is nothing there, so
-       this cannot quietly overwrite an article that already exists. */
-    const res = await gh.put({ path: filePath, text, message: `Added the ${title} article` });
+    /* The new one is 1 and everybody else moves down, all in one commit, so
+       the list is never half renumbered. */
+    const files = [{ path: filePath, text }];
+    rows.forEach((row, i) => files.push(withOrder(row, i + 2)));
 
-    return json({ created: true, path: filePath, sha: res.content?.sha || null, order });
+    await gh.commitFiles({ files, message: `Added the ${title} article` });
+    const written = await gh.get(filePath);
+
+    return json({ created: true, path: filePath, sha: written.sha, order: 1 });
   } catch (e) { return fail(e); }
 };
 

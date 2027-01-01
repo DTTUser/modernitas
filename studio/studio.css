@@ -256,3 +256,9 @@ button:disabled{ opacity:.55; cursor:default; }
   font-size:13px; letter-spacing:.06em; text-transform:uppercase;
   color:var(--muted); margin:14px 0 0;
 }
+
+/* An article carries five buttons now, so the head is allowed to reflow
+   rather than squeezing a long title into a three-line column. */
+.editor-head{ flex-wrap:wrap; gap:12px; }
+.editor-head > div:first-child{ flex:1 1 260px; min-width:260px; }
+.editor-actions{ flex-wrap:wrap; justify-content:flex-end; }
