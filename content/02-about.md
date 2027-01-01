@@ -1,5 +1,5 @@
 ---
-title: About the course in general
+title: About
 slug: about
 nav: About
 order: 2
