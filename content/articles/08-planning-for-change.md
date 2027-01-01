@@ -1,6 +1,6 @@
 ---
 title: Planning for change
-order: 9
+order: 10
 ---
 
 We have seen the miserable success rate of IT projects and one factor which contributes to this is poor change management. The latter link is an ISO document and is joined by a shorter view below.

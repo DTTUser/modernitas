@@ -1,6 +1,6 @@
 ---
 title: This is a new article.
-order: 2
+order: 3
 ---
 
 This is an overview of the article.
