@@ -15,6 +15,7 @@ import { requireSession } from '../lib/session.mjs';
 import { client, isConfigured, GitHubError } from '../lib/github.mjs';
 import * as FM from '../lib/frontmatter.mjs';
 import { isPage, isArticle } from '../lib/paths.mjs';
+import { panelFor, mergePanel, stringify } from '../lib/pagedata.mjs';
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -59,6 +60,42 @@ export default async (req) => {
     const doc = FM.parse(file.text);
     FM.applyEdit(doc, { fields: fields || {}, body });
     const next = FM.serialise(doc);
+
+    /* Home and Books keep their visible words in a JSON file beside them.
+       The page and that file have to move together or the site says two
+       different things for the minute and a half it takes to rebuild, so
+       they go as one commit. */
+    const spec = panelFor(filePath);
+    if (spec && payload.panel && typeof payload.panel === 'object') {
+      const dataFile = await gh.get(spec.data);
+      let merged;
+      try {
+        merged = stringify(mergePanel(spec, JSON.parse(dataFile.text), payload.panel));
+      } catch (e) {
+        if (e instanceof SyntaxError) return json({ error: 'the site would not accept the change. Michael needs to look at it.' }, 502);
+        throw e;
+      }
+
+      const pageChanged = next !== file.text;
+      const dataChanged = merged !== dataFile.text;
+      if (!pageChanged && !dataChanged) return json({ unchanged: true, sha: file.sha });
+
+      /* The sha the studio held is still the stale check: if the page moved
+         under him, refuse before anything is written. */
+      if (pageChanged && sha !== file.sha)
+        return json({ error: 'someone else changed this page while you had it open. Reload and make the change again.' }, 409);
+
+      const files = [];
+      if (pageChanged) files.push({ path: filePath, text: next });
+      if (dataChanged) files.push({ path: spec.data, text: merged });
+      await gh.commitFiles({ files, message: messageFor(doc, filePath) });
+
+      /* Both files moved, so the studio needs both new shas before he can
+         save again. Reading them back is cheaper than being wrong. */
+      const after = await gh.get(filePath);
+      const afterData = await gh.get(spec.data);
+      return json({ saved: true, sha: after.sha, panelSha: afterData.sha });
+    }
 
     if (next === file.text) return json({ unchanged: true, sha: file.sha });
 

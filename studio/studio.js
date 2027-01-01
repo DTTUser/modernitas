@@ -91,6 +91,10 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
   var edHistory  = document.getElementById('ed-history');
   var bodyLabel  = document.getElementById('ed-body-label');
   var bodyHint   = document.getElementById('ed-body-hint');
+  var panelBox   = document.getElementById('panel');
+  var panelTitle = document.getElementById('panel-title');
+  var panelField = document.getElementById('panel-fields');
+  var panelState = null;   /* what was loaded, so a save can send it back */
 
   var current = null;   /* the page on screen, with the sha it was loaded at */
   var loaded  = false;  /* the list is fetched once per sign-in, not per click */
@@ -215,11 +219,13 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
 
         if (current.type === 'article') {
           dress('article');
+          renderPanel(null);
           edBody.innerHTML = toHtml(res.d.intro || '');
           arFull.innerHTML = toHtml(res.d.full  || '');
           setWhere(Boolean((res.d.full || '').trim()));
         } else {
           dress('page');
+          renderPanel(res.d.panel || null);
           edLede.value = res.d.fields.lede || '';
           edBody.innerHTML = toHtml(res.d.body || '');
           arFull.innerHTML = '';
@@ -245,6 +251,121 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
       .catch(function () { edSay('Could not reach the site. Try again in a moment.', 'bad'); });
   }
 
+  /* ------------------------------------------------------- the data panels */
+
+  /* Built from what the server sent rather than written out here, so adding
+     a box is a change in one place on the server and not two. Everything
+     goes in through textContent and value: nothing here builds HTML out of
+     somebody's words. */
+  function field(kind, label, hint, value) {
+    var wrap = document.createElement('div');
+    var id = 'pf-' + (field.n = (field.n || 0) + 1);
+
+    var l = document.createElement('label');
+    l.setAttribute('for', id);
+    l.textContent = label;
+    wrap.appendChild(l);
+
+    var input = document.createElement(kind === 'long' ? 'textarea' : 'input');
+    if (kind === 'long') input.rows = 3; else input.type = 'text';
+    input.id = id;
+    input.spellcheck = true;
+    input.value = value || '';
+    input.addEventListener('input', markDirty);
+    wrap.appendChild(input);
+
+    if (hint) {
+      var h = document.createElement('p');
+      h.className = 'hint';
+      h.textContent = hint;
+      wrap.appendChild(h);
+    }
+    return { wrap: wrap, input: input };
+  }
+
+  function renderPanel(panel) {
+    panelState = null;
+    panelField.textContent = '';
+    if (!panel) { panelBox.hidden = true; return; }
+
+    panelBox.hidden = false;
+    panelTitle.textContent = panel.title || '';
+
+    var state = { path: panel.path, sha: panel.sha, text: {}, pairs: {}, objects: {} };
+    var labels = panel.labels || {};
+    var values = panel.values || {};
+
+    (labels.text || []).forEach(function (spec) {
+      var key = spec[0];
+      var f = field(key === 'lede' || key === 'quote' ? 'long' : 'short',
+                    spec[1], spec[2], (values.text || {})[key]);
+      panelField.appendChild(f.wrap);
+      state.text[key] = f.input;
+    });
+
+    (labels.pairs || []).forEach(function (spec) {
+      var key = spec[0];
+      var rows = (values.pairs || {})[key] || [];
+      state.pairs[key] = [];
+      if (!rows.length) return;
+      var h = document.createElement('p');
+      h.className = 'row-n';
+      h.textContent = spec[1];
+      panelField.appendChild(h);
+      rows.forEach(function (row) {
+        var box = document.createElement('div');
+        box.className = 'row';
+        var a = field('short', spec[2], '', row[0]);
+        var b = field('long', spec[3], '', row[1]);
+        box.appendChild(a.wrap); box.appendChild(b.wrap);
+        panelField.appendChild(box);
+        state.pairs[key].push([a.input, b.input]);
+      });
+    });
+
+    (labels.objects || []).forEach(function (spec) {
+      var key = spec[0], fields = spec[2], names = spec[3] || {};
+      var rows = (values.objects || {})[key] || [];
+      state.objects[key] = [];
+      if (!rows.length) return;
+      var h = document.createElement('p');
+      h.className = 'row-n';
+      h.textContent = spec[1];
+      panelField.appendChild(h);
+      rows.forEach(function (row) {
+        var box = document.createElement('div');
+        box.className = 'row';
+        var held = {};
+        fields.forEach(function (f) {
+          var g = field(f === 'blurb' ? 'long' : 'short', names[f] || f, '', row[f]);
+          box.appendChild(g.wrap);
+          held[f] = g.input;
+        });
+        panelField.appendChild(box);
+        state.objects[key].push(held);
+      });
+    });
+
+    panelState = state;
+  }
+
+  function collectPanel() {
+    if (!panelState) return null;
+    var out = { path: panelState.path, sha: panelState.sha, text: {}, pairs: {}, objects: {} };
+    Object.keys(panelState.text).forEach(function (k) { out.text[k] = panelState.text[k].value; });
+    Object.keys(panelState.pairs).forEach(function (k) {
+      out.pairs[k] = panelState.pairs[k].map(function (pair) { return [pair[0].value, pair[1].value]; });
+    });
+    Object.keys(panelState.objects).forEach(function (k) {
+      out.objects[k] = panelState.objects[k].map(function (held) {
+        var o = {};
+        Object.keys(held).forEach(function (f) { o[f] = held[f].value; });
+        return o;
+      });
+    });
+    return out;
+  }
+
   function closePages() {
     loaded = false;
     current = null;
@@ -267,6 +388,7 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
     empty.hidden = true;
     editor.hidden = false;
     dress('new');
+    renderPanel(null);
     edName.textContent = 'New article';
     edChips.textContent = '';
     edTitle.value = '';
@@ -512,12 +634,15 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
 
   function pendingEdit() {
     var article = current && current.type === 'article';
-    return {
+    var edit = {
       path: current && current.path,
       sha: current && current.sha,
       fields: article ? { title: edTitle.value } : { title: edTitle.value, lede: edLede.value },
       body: article ? articleBody() : toMarkdown(edBody)
     };
+    var panel = article ? null : collectPanel();
+    if (panel) edit.panel = panel;
+    return edit;
   }
   window.__pendingEdit = pendingEdit;   /* used by the tests, harmless here */
 
@@ -598,6 +723,7 @@ import { toHtml, toMarkdown } from '/studio/markdown.mjs';
         /* The new sha becomes the version this tab is holding, so he can go
            on editing and save again without reloading. */
         current.sha = res.d.sha || current.sha;
+        if (panelState && res.d.panelSha) panelState.sha = res.d.panelSha;
         dirty = false;
         edName.textContent = edTitle.value || edName.textContent;
         edSay('Saved. The site updates itself in a minute or two.', 'ok');

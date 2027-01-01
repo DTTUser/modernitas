@@ -12,6 +12,7 @@ import { requireSession } from '../lib/session.mjs';
 import { client, isConfigured, GitHubError } from '../lib/github.mjs';
 import * as FM from '../lib/frontmatter.mjs';
 import { isPage, isArticle } from '../lib/paths.mjs';
+import { panelFor, readPanel } from '../lib/pagedata.mjs';
 
 /* build.mjs splits an article here: everything above is the introduction
    shown on the Articles page, everything below sits behind "Read the full
@@ -111,6 +112,28 @@ export default async (req) => {
     const locked = {};
     for (const k of SHOWN_LOCKED) if (all[k] !== undefined) locked[k] = all[k];
 
+    /* Home and Books read most of their visible words out of a JSON file
+       beside them, so that file comes along with the page or he cannot
+       change the first thing anybody sees. */
+    let panel = null;
+    const spec = panelFor(file.path);
+    if (spec) {
+      try {
+        const dataFile = await gh.get(spec.data);
+        panel = {
+          title: spec.title,
+          path: spec.data,
+          sha: dataFile.sha,
+          labels: { text: spec.text || [], pairs: spec.pairs || [], objects: spec.objects || [] },
+          values: readPanel(spec, JSON.parse(dataFile.text)),
+        };
+      } catch (e) {
+        /* A missing or unreadable data file must not take the page down
+           with it: the rest is still editable. */
+        if (!(e instanceof GitHubError) && !(e instanceof SyntaxError)) throw e;
+      }
+    }
+
     return json({
       path: file.path,
       sha: file.sha,
@@ -118,6 +141,7 @@ export default async (req) => {
       fields: { title: all.title ?? '', lede: all.lede ?? '' },
       locked,
       body: doc.body,
+      panel,
     });
   } catch (e) {
     if (e instanceof GitHubError) {

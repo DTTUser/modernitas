@@ -242,3 +242,17 @@ button:disabled{ opacity:.55; cursor:default; }
 /* A picture dropped into the editor is shown at the width it will have on
    the site, not at whatever size came off his camera. */
 .page-edit img{ max-width:100%; height:auto; display:block; margin:18px 0; border-radius:4px; }
+
+/* ----------------------------------------------------- the data panels */
+/* Home and Books keep their visible words in a JSON file. He sees labelled
+   boxes in the page he already thinks of as Home, and never the file. */
+.panel{
+  border:1px solid var(--card); border-radius:6px; background:var(--sunken);
+  padding:4px 20px 20px; margin:26px 0 4px;
+}
+.panel h3{ margin:18px 0 2px; font-size:17px; }
+.panel .row{ border-top:1px solid var(--rule); margin-top:18px; padding-top:4px; }
+.panel .row-n{
+  font-size:13px; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); margin:14px 0 0;
+}
