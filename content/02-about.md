@@ -26,7 +26,11 @@ Another problem that became clear to me was that specialists could rarely ventur
 
 Because it is pragmatic, workplace oriented coverage, derived from experience and observed need, and such coverage does not exist anywhere else. There are hundreds of IT courses available, and they either start from computer science or from the PC, and neither of those fit the workplace's total needs. or example, none of them cover the mainframe, enterprise computing or high performance computing, which between them carry much of the world's work.
 
-Also missing from current IT education are methods, best practices, CSFs, SLAs, High Availability (HA), Disaster Recovery (DR) and othe business critical topics. This may account for the 70% failure rate of IT projects.
+There are specialist courses, most of which are knowledge silos which have no prerquisites, which flies in the face of the motivation for this broad-ranging course.
+
+Also missing from current IT education are methods, best practices, CSFs, SLAs, High Availability (HA), Disaster Recovery (DR) and other business critical topics. This may account for the 70% failure rate of IT projects.
+
+See the article on this site; 'Current IT Education Shortfalls'.
 
 ## The author's books
 
