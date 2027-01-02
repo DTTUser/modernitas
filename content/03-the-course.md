@@ -10,7 +10,7 @@ lede: Nine modules covering the whole landscape, from the mainframe to the model
 
 > **Placeholder text.** Written so the page has something in it and the layout is real. Every word is yours to change, and none of it is a proposal.
 
-Introduction to Modern IT is a course about the IT world rather than a course about writing code or moving directly into a specialism; offered by some educators but not really a feasible career path due t;
+Introduction to Modern IT is a course about the IT world rather than a course about writing code or moving directly into a specialism; offered by some educators but not really a feasible full career path due to;
 
 **a**. Job mutation, average job life is 36-60 months.
 
@@ -18,15 +18,17 @@ Introduction to Modern IT is a course about the IT world rather than a course ab
 
 Nine modules, each one standing on its own, which together build the picture of modern computing that most people are assumed to have and were never actually given.
 
-It is not a tour of one technology. It covers the mainframe and the model, the data centre and the edge, and it spends as much time on what things cost and where they fail as on what they do.
+It is not a tour of one technology. It covers the mainframe and the model, the data centre and the edge, and it spends as much time on what things cost, where they fail as on what they do and how to maximise the success of any IT venture. The latter can be achieved by acquiring pertinent skills, using suitably chosen methodologies and concentrating on CSFs (critical success factors) for a particular project or business.
 
-There is no coding, and no jargon for its own sake. If you can follow a conversation about systems, key success factors, cost and risk at the end of it, the course has done its job.
+Because it (and other topics) are covered elsewhere, there is no coding in the course, and no jargon for its own sake. If you can follow a conversation about systems, key success factors, cost and risk at the end of it, the course has done its job.
 
 It is also a fair test for anyone already working in IT. If you can write a few sentences on most of the modules listed under the next tab, you have the breadth. If you cannot, that is the gap this course closes.
 
 **Key Topics in Modern IT** [verifed by four of the author's peers as a fair representation]
 
 [https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link](https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link)
+
+The content of the link above may come as a shock to the system, but i is IT in the raw and puts these advertisements for gaining expert level knowledge ot IT is 4 weeks for '$4, was $245' puts such offers in pespective; there are no shortcuts to IT excellence.
 
 **Course Cost:** As yet, there is not set price for the course or its subsets, but initial ball-park figures puts the full offering at less than 3% of the outlay for a UK University computing course, including fees and upkeep. That is better than a Black Friday offering.
 
