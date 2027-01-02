@@ -24,7 +24,9 @@ There is no coding, and no jargon for its own sake. If you can follow a conversa
 
 It is also a fair test for anyone already working in IT. If you can write a few sentences on most of the modules listed under the next tab, you have the breadth. If you cannot, that is the gap this course closes.
 
-## Key Topics in Modern IT
+**Key Topics in Modern IT** [verifed by four of the author's peers as a fair representation]
+
+[https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link](https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link)
 
 ## Decisions on this page
 
