@@ -32,7 +32,9 @@ Also missing from current IT education are methods, best practices, CSFs, SLAs, 
 
 Four titles: *Open Systems: The Reality*, published by BCS, and *High Availability IT Services*, *High Performance IT Services* and *Making It in IT*, all published by CRC Press. They are listed with ISBNs on the [books page](/books/).
 
-The author has also published numerous articles, some of which appear on this site, often in modified form.
+The author has also published numerous articles, some of which appear on this site, often in modified form. Several can be found in the link below.
+
+[https://muckrack.com/terry-critchley/articles](https://muckrack.com/terry-critchley/articles)
 
 ## Decisions on this page
 
