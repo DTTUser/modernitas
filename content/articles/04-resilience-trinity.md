@@ -1,6 +1,6 @@
 ---
 title: The resilience trinity
-order: 6
+order: 7
 ---
 
 This article introduces the increasingly important topic of *resilience* which means more than just keeping the IT show on the road with backups. In short, resilience is the ability to resume one’s business after a setback.
