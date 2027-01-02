@@ -20,7 +20,7 @@ What I kept meeting was not a shortage of clever people. It was capable people, 
 
 Along the way I learned that the things that decide whether a project succeeds are mostly not technical. Methods, best practice, and the critical success factors that separate a system that works from one that limps or falls over. People [trained], processes [business and IT] and products [technology in IT], in that order, because process comes before the equipment.
 
-Another problem that became clear to me was that specialists could rarely venture outside their chosen field in discussion, however close and pertinent to their topic that field was.
+Another problem that became clear to me was that specialists could rarely venture outside their chosen field in discussion, however close and pertinent to their field that topic was.
 
 ## Why the course exists
 
