@@ -19,7 +19,7 @@ That is odd on the face of it. There are hundreds of IT courses and thousands of
 
 Most training paths start from computer science, or from the PC and Windows. Both are legitimate and neither covers the machines that carry the bulk of the world's work. Nothing in the mainstream syllabus addresses mainframe, enterprise or high performance computing, and the mainframe still handles a large share of the world's transactions.
 
-Other courses cover topics in patches, with little connecting them. Assembling a picture of the whole field from extracts of a dozen courses is neither practical nor affordable, and it still does not produce someone who can follow the work as it moves.
+Other courses cover topics in patches, with little connecting them. Assembling a picture of the whole field from extracts of a dozen courses is neither practical nor affordable, and it still does not produce someone who can follow the changing IT-business flow..
 
 ## Job mutation
 
