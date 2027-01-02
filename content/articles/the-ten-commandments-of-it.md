@@ -1,6 +1,6 @@
 ---
 title: The Ten Commandments of IT
-order: 1
+order: 2
 ---
 
 The Ten Commandments of IT - with apologies to Moses.
