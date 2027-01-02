@@ -16,6 +16,4 @@ The Ten Commandments of IT - with apologies to Moses.
 7. Thou shalt not pulleth any wool over thy customer's eyes to hide thy SLA sins
 8. Thou shalt deliver documentation at all times according to the IT scriptures
 9. Thou shalt constantly instruct thy IT flock in the ways of true computing
-10. Thou shalt love IT for its own sake and forsaketh it not for the the lures of
-
-non-IT mammon. If thou obeyeth these commandments, thou wilt truly deserve the accolade of ‘Master of Information Technology’. HERE ENDETH THE LESSON. 'Laugh and the world laughs with you, cry and you cry alone'.
+10. Thou shalt love IT for its own sake and forsaketh it not for the the lures of non-IT mammon. If thou obeyeth these commandments, thou wilt truly deserve the accolade of ‘Master of Information Technology’. HERE ENDETH THE LESSON. 'Laugh and the world laughs with you, cry and you cry alone'.
