@@ -1,6 +1,6 @@
 ---
 title: Percentiles and response times
-order: 12
+order: 13
 ---
 
 This article covers the important topic of response times, their interpretation and misinterpretation. The article shows how a good average response time can give worse results than a worse one.

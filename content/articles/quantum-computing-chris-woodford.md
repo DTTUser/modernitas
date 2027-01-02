@@ -1,6 +1,6 @@
 ---
 title: Quantum Computing [Chris Woodford]
-order: 6
+order: 7
 ---
 
 Quantum Computing [Chris Woodford]
