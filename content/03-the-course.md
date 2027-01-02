@@ -1,11 +1,11 @@
 ---
-title: The Course
+title: The Course raison d'etre
 slug: the-course
 nav: The Course
 order: 3
 layout: tabs
 intent: Get a visitor to register their interest.
-lede: Nine modules covering the whole landscape, from the mainframe to the model. Written to be understood by people who do not write code and do not intend to.
+lede: Nine modules covering the whole landscape, from the mainframe to the model. Written to be understood by people who do not write code and do not intend to. It does not, however, exclude them. It may help them move on if AI threatens their job.
 ---
 
 > **Placeholder text.** Written so the page has something in it and the layout is real. Every word is yours to change, and none of it is a proposal.
