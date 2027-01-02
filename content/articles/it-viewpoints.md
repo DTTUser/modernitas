@@ -1,6 +1,6 @@
 ---
 title: IT Viewpoints
-order: 1
+order: 2
 ---
 
 ## IT Viewpoints

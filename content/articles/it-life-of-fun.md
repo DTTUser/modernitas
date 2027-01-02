@@ -1,6 +1,6 @@
 ---
 title: IT Life of Fun
-order: 2
+order: 3
 ---
 
 This link represents some of the amusing situations that the author and his colleagues experienced during decades life in the IT trenches.
