@@ -11,9 +11,9 @@ lede: A short summary of the whole course, for anyone deciding whether it is for
 
 ## The problem
 
-There is a long-running shortage of IT people with the skills the modern workplace needs. Research published in the early 2020s put the proportion of UK IT vacancies that were difficult or impossible to fill at close to 80%, and the shortage has not gone away since. In fact it has been exacerbted by the tectonic shift caused by the arrival of AI in all its forms.
+There is a long-running shortage of IT people with the skills the modern workplace needs. Research published in the early 2020s put the proportion of UK IT vacancies that were difficult or impossible to fill at close to 80%, and the shortage has not gone away since. In fact the situation has been exacerbated by the tectonic shift caused by the arrival of AI in all its forms.
 
-That is odd on the face of it. There are hundreds of IT courses and thousands of graduates every year. So this is not a shortage of training. It is a mismatch between what is taught and what the workplace actually runs on.
+That is odd on the face of it. There are hundreds of IT courses and thousands of graduates every year. So this is not a shortage of training. It is a mismatch between what is taught and what the workplace actually runs on and needs.
 
 ## Why the mismatch happens
 
