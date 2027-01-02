@@ -14,7 +14,7 @@ Introduction to Modern IT is a course about the IT world rather than a course ab
 
 **a**. Job mutation, average job life is 36-60 months.
 
-**b.** Any specialism has tentacles into other topics, some knowledge of which the specialist should possess to be effective and has to be able to think laterally (out -of-the-box).
+**b.** Any specialism has tentacles into other topics, some knowledge of which the specialist should possess to be effective and to be able to think laterally (out -of-the-box).
 
 Nine modules, each one standing on its own, which together build the picture of modern computing that most people are assumed to have and were never actually given.
 
@@ -28,7 +28,7 @@ It is also a fair test for anyone already working in IT. If you can write a few 
 
 [https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link](https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link)
 
-**Course Cost:** As yet, there is not set price for the course or its subsets, but initial ball-park figures put it at less than 3% of the outlay for a Univesity computing course, inclding fes and upkeeps.
+**Course Cost:** As yet, there is not set price for the course or its subsets, but initial ball-park figures puts the full offering at less than 3% of the outlay for a UK University computing course, including fees and upkeep. That is better than a Black Friday offering.
 
 ## Decisions on this page
 
