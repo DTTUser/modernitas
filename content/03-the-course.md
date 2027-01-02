@@ -10,15 +10,21 @@ lede: Nine modules covering the whole landscape, from the mainframe to the model
 
 > **Placeholder text.** Written so the page has something in it and the layout is real. Every word is yours to change, and none of it is a proposal.
 
-Introduction to Modern IT is a course about the IT world rather than a course about writing code. Nine modules, each one standing on its own, which together build the picture of modern computing that most people are assumed to have and were never actually given.
+Introduction to Modern IT is a course about the IT world rather than a course about writing code or moving directly into a specialism; offered by some educators but not really a feasible career path due t;
+
+**a**. Job mutation, average job life is 36-60 months.
+
+**b.** Any specialism has tentacles into other topics, some knowledge of which the specialist should possess to be effective and has to be able to think laterally (out -of-the-box).
+
+Nine modules, each one standing on its own, which together build the picture of modern computing that most people are assumed to have and were never actually given.
 
 It is not a tour of one technology. It covers the mainframe and the model, the data centre and the edge, and it spends as much time on what things cost and where they fail as on what they do.
 
-There is no coding, and no jargon for its own sake. If you can follow a conversation about systems, cost and risk at the end of it, the course has done its job.
+There is no coding, and no jargon for its own sake. If you can follow a conversation about systems, key success factors, cost and risk at the end of it, the course has done its job.
 
-It is also a fair test for anyone already working in IT. If you can write a few sentences on most of the modules listed under the next tab, you have the breadth. If you cannot, that is the gap this closes.
+It is also a fair test for anyone already working in IT. If you can write a few sentences on most of the modules listed under the next tab, you have the breadth. If you cannot, that is the gap this course closes.
 
----
+## Key Topics in Modern IT
 
 ## Decisions on this page
 
