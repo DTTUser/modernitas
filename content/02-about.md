@@ -18,19 +18,21 @@ I served time with IBM, Oracle, Sun Microsystems and Barclays Bank, in a wide va
 
 What I kept meeting was not a shortage of clever people. It was capable people, working in and around IT, who had never been shown how the pieces fit together. Nobody had written it down for them. They knew their own corner well and had no map of the rest, which is fine until the job mutates underneath them, as IT jobs do.
 
-Along the way I learned that the things that decide whether a project succeeds are mostly not technical. Methods, best practice, and the critical success factors that separate a system that works from one that limps. People, process and technology, in that order, because process comes before the kit.
+Along the way I learned that the things that decide whether a project succeeds are mostly not technical. Methods, best practice, and the critical success factors that separate a system that works from one that limps or falls over. People [trained], processes [business and IT] and products [technology in IT], in that order, because process comes before the equipment.
 
-Another problem that became clear to me was that specialists could rarely venture outside their chosen field in discussion, however close and pertinent to their topic.
+Another problem that became clear to me was that specialists could rarely venture outside their chosen field in discussion, however close and pertinent to their topic that field was.
 
 ## Why the course exists
 
-Because it is pragmatic, workplace oriented coverage, derived from experience and observed need, and such coverage does not exist anywhere else. There are hundreds of IT courses available, and they either start from computer science or from the PC, and neither of those fit the workplace needs. None of them cover the mainframe, enterprise computing or high performance computing, which between them carry much of the world's work.
+Because it is pragmatic, workplace oriented coverage, derived from experience and observed need, and such coverage does not exist anywhere else. There are hundreds of IT courses available, and they either start from computer science or from the PC, and neither of those fit the workplace's total needs. or example, none of them cover the mainframe, enterprise computing or high performance computing, which between them carry much of the world's work.
 
-## The books
+Also missing from current IT education are methods, best practices, CSFs, SLAs, High Availability (HA), Disaster Recovery (DR) and othe business critical topics. This may account for the 70% failure rate of IT projects.
+
+## The author's books
 
 Four titles: *Open Systems: The Reality*, published by BCS, and *High Availability IT Services*, *High Performance IT Services* and *Making It in IT*, all published by CRC Press. They are listed with ISBNs on the [books page](/books/).
 
----
+The author has also published numerous articles, some of which appear on this site, often in modified form.
 
 ## Decisions on this page
 
