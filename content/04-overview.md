@@ -31,7 +31,7 @@ A broad grounding is the defence. Specialisms are worth having, but they need so
 
 IT behaves like a body. The parts are connected, and a change in one shows up somewhere else: put in a faster processor and the storage and the network have to keep up with it. That is why medicine trains generalists before specialists, and the argument is the same here.
 
-Specialising without a view of the whole environment risks two things. Obsolescence when the job mutates, and an inability to talk to colleagues about anything outside your own patch.
+Specialising without a view of the whole environment risks two things. Obsolescence when the job mutates, and an inability to talk to colleagues about anything outside your own patch, a drawback in multi-skill team meetings.
 
 ## Apprenticeships
 
