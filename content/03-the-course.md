@@ -28,6 +28,8 @@ It is also a fair test for anyone already working in IT. If you can write a few 
 
 [https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link](https://drive.google.com/file/d/1XLSGaMUQk5hBugla9BPHoe7-hbXvO042/view?usp=drive_link)
 
+**Course Cost:** As yet, there is not set price for the course or its subsets, but initial ball-park figures put it at less than 3% of the outlay for a Univesity computing course, inclding fes and upkeeps.
+
 ## Decisions on this page
 
 These are the choices still open. Each one has a recommendation and the reason for it. Say A, B or C and it is done.
