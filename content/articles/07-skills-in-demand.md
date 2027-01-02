@@ -1,6 +1,6 @@
 ---
 title: Skills in demand
-order: 8
+order: 9
 ---
 
 As mentioned before, the 'needed' skills will vary depending on which year you are looking at (not from). Those in the links at the bottom are from 2018, 2022 and 2026. You will notice how they change over time and why a general and comprehensive IT base of knowledge, coupled with ongoing (life-long) learning is essential for survival.
